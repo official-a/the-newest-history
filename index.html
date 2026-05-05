@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Квиз</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial, sans-serif}
+body{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;display:flex;justify-content:center;align-items:center;min-height:100vh;padding:20px}
+.container{background:#1f1f2e;padding:20px;border-radius:20px;width:100%;max-width:500px;box-shadow:0 10px 30px rgba(0,0,0,0.3)}
+h1{text-align:center;margin-bottom:20px}
+input{width:100%;padding:12px;border:none;border-radius:10px;margin-bottom:15px}
+button{width:100%;padding:12px;border:none;border-radius:10px;background:#667eea;color:#fff;font-size:16px;cursor:pointer;margin-top:10px;transition:0.3s}
+button:hover{background:#5a6fd8}
+.answers button{background:#2c2c3d;margin:5px 0}
+.answers button.correct{background:#2ecc71 !important}
+.answers button.wrong{background:#e74c3c !important}
+.answers button.disabled{pointer-events:none;opacity:0.7}
+.progress{height:10px;background:#333;border-radius:10px;margin-bottom:15px}
+.progress-bar{height:100%;background:#667eea;width:0%;border-radius:10px}
+.hidden{display:none}
+.result{text-align:center}
+@media(max-width:500px){h1{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Квиз</h1>
+
+<div id="start">
+<input type="text" id="username" placeholder="Введите имя">
+<button onclick="startQuiz()">Начать</button>
+</div>
+
+<div id="quiz" class="hidden">
+<div class="progress"><div class="progress-bar" id="progress"></div></div>
+<h2 id="question"></h2>
+<div class="answers" id="answers"></div>
+<button id="nextBtn" class="hidden" onclick="nextQuestion()">Далее</button>
+</div>
+
+<div id="result" class="hidden result">
+<h2 id="score"></h2>
+<button onclick="sendResult()">Отправить в Telegram</button>
+</div>
+
+</div>
+
+<script>
+let userName="";
+let current=0;
+let score=0;
+
+const questions = [
+{q:"Что является основой межнационального согласия в Узбекистане?",a:["Экономика","Толерантность и равенство","Военная сила","Изоляция"],c:1},
+
+{q:"Сколько национальностей проживает в Узбекистане (примерно)?",a:["Около 50","Более 100","Около 20","Более 200"],c:1},
+
+{q:"Какой принцип закреплён в Конституции Узбекистана?",a:["Доминирование одной нации","Равенство всех граждан","Ограничение религии","Изоляция культур"],c:1},
+
+{q:"Что означает религиозная толерантность?",a:["Запрет религий","Уважение разных вероисповеданий","Поддержка только одной религии","Игнорирование религии"],c:1},
+
+{q:"Какое ведомство регулирует религиозную сферу?",a:["Министерство обороны","Комитет по делам религий","Центробанк","Налоговый комитет"],c:1},
+
+{q:"Какая религия является доминирующей в Узбекистане?",a:["Христианство","Буддизм","Ислам","Иудаизм"],c:2},
+
+{q:"Что способствует укреплению межнационального согласия?",a:["Конфликты","Диалог культур","Изоляция","Цензура"],c:1},
+
+{q:"Какой город является туристическим центром?",a:["Ташкент","Самарканд","Нукус","Андижан"],c:1},
+
+{q:"Что входит в развитие туризма?",a:["Закрытие границ","Развитие инфраструктуры","Снижение качества услуг","Ограничение виз"],c:1},
+
+{q:"Когда активно начал развиваться туризм в Узбекистане?",a:["После 1991 года","До 1900","В СССР","В 18 веке"],c:0},
+
+{q:"Какая организация занимается туризмом?",a:["МИД","Госкомтуризм","Минфин","Суд"],c:1},
+
+{q:"Что привлекает туристов в Узбекистан?",a:["Заводы","Исторические памятники","Пустыни","Политика"],c:1},
+
+{q:"Самарканд известен благодаря?",a:["Нефти","Архитектуре","Заводам","Портам"],c:1},
+
+{q:"Что улучшает туристическую привлекательность?",a:["Плохие дороги","Гостиницы и сервис","Ограничения","Цены"],c:1},
+
+{q:"Какая политика поддерживает толерантность?",a:["Дискриминация","Равноправие","Цензура","Изоляция"],c:1},
+
+// лёгкий вопрос
+{q:"Столица Узбекистана?",a:["Самарканд","Ташкент","Бухара","Хива"],c:1},
+
+// лёгкий вопрос
+{q:"Основная религия в стране?",a:["Ислам","Буддизм","Индуизм","Синтоизм"],c:0},
+
+// сложный вопрос
+{q:"Какой фактор является ключевым в модели Листа развития нации (сравнение)?",a:["Свободная торговля","Производительные силы","Золото","Импорт"],c:1},
+
+// сложный вопрос
+{q:"Как туризм влияет на экономику?",a:["Снижает доход","Увеличивает ВВП и занятость","Не влияет","Разрушает рынок"],c:1},
+
+// средний
+{q:"Что важно для устойчивого туризма?",a:["Разрушение природы","Сохранение культуры и экологии","Закрытие стран","Рост цен"],c:1}
+];
+
+
+function startQuiz(){
+userName=document.getElementById('username').value;
+if(!userName){alert('Введите имя');return}
+document.getElementById('start').classList.add('hidden');
+document.getElementById('quiz').classList.remove('hidden');
+showQuestion();
+}
+
+function showQuestion(){
+document.getElementById('nextBtn').classList.add('hidden');
+let q=questions[current];
+document.getElementById('question').innerText=q.q;
+let html="";
+q.a.forEach((ans,i)=>{
+html+=`<button onclick="selectAnswer(${i})" id="btn${i}">${ans}</button>`;
+});
+document.getElementById('answers').innerHTML=html;
+updateProgress();
+}
+
+function selectAnswer(i){
+let q=questions[current];
+let buttons=document.querySelectorAll('#answers button');
+buttons.forEach(btn=>btn.classList.add('disabled'));
+
+if(i===q.c){
+document.getElementById('btn'+i).classList.add('correct');
+score++;
+}else{
+document.getElementById('btn'+i).classList.add('wrong');
+document.getElementById('btn'+q.c).classList.add('correct');
+}
+
+document.getElementById('nextBtn').classList.remove('hidden');
+}
+
+function nextQuestion(){
+current++;
+if(current<questions.length){showQuestion()}else{showResult()}
+}
+
+function updateProgress(){
+let percent=(current/questions.length)*100;
+document.getElementById('progress').style.width=percent+'%';
+}
+
+function showResult(){
+document.getElementById('quiz').classList.add('hidden');
+document.getElementById('result').classList.remove('hidden');
+document.getElementById('score').innerText=`${userName}, результат: ${score}/20`;
+}
+
+function sendResult(){
+const token="8768023120:AAHFAnfX7WaaC2ljwFxXuChuMO8RyshqSVc";
+const chatId="6654178666";
+const text=`📊 Результат\n👤 ${userName}\n✅ ${score}/20`;
+
+fetch(`https://api.telegram.org/bot${token}/sendMessage`,{
+method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify({chat_id:chatId,text:text})
+}).then(()=>alert('Отправлено')).catch(()=>alert('Ошибка'));
+}
+</script>
+</body>
+</html>
